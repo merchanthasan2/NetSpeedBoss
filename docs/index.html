@@ -257,11 +257,12 @@ footer a:hover{color:var(--paper)}
       </div>
       <div class="pkgbar rv" style="--d:3">
         <div class="pkgtabs" role="tablist" aria-label="Package manager commands">
-          <button class="pkgtab active" type="button" data-cmd="scoop bucket add netspeedboss https://github.com/merchanthasan2/scoop-bucket ; scoop install netspeedboss">Scoop <span class="badge live">Live</span></button>
+          <button class="pkgtab active" type="button" data-cmd="irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex">PowerShell <span class="badge live">Live</span></button>
+          <button class="pkgtab" type="button" data-cmd="scoop bucket add netspeedboss https://github.com/merchanthasan2/scoop-bucket ; scoop install netspeedboss">Scoop <span class="badge live">Live</span></button>
           <button class="pkgtab" type="button" data-cmd="winget install Net.NetSpeedBoss">Winget <span class="badge soon">In review</span></button>
           <button class="pkgtab" type="button" data-cmd="choco install netspeedboss">Chocolatey <span class="badge soon">In review</span></button>
         </div>
-        <div class="cmd"><span class="code" id="hero-pkg-cmd">scoop bucket add netspeedboss https://github.com/merchanthasan2/scoop-bucket ; scoop install netspeedboss</span><button class="copy" id="hero-pkg-copy" data-copy="scoop bucket add netspeedboss https://github.com/merchanthasan2/scoop-bucket ; scoop install netspeedboss">COPY</button></div>
+        <div class="cmd"><span class="code" id="hero-pkg-cmd">irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex</span><button class="copy" id="hero-pkg-copy" data-copy="irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex">COPY</button></div>
       </div>
       <div class="meta rv" style="--d:4"><span>No admin rights needed</span><span>~200 KB app</span><span>No ads, no tracking</span><span>MIT License</span></div>
     </div>
@@ -290,8 +291,8 @@ footer a:hover{color:var(--paper)}
       <div class="steps">
         <div class="step rv">
           <h3>Install</h3>
-          <p>Download the Windows installer or portable zip below, or install straight from PowerShell using Scoop.</p>
-          <code>scoop install netspeedboss</code>
+          <p>Run the PowerShell one-liner below, or grab the Windows installer, Scoop bucket or portable zip.</p>
+          <code>irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex</code>
         </div>
         <div class="step rv">
           <h3>Look down</h3>

@@ -30,14 +30,19 @@
 
 ## Install
 
-**Option 1: winget** (recommended)
+**Option 1: PowerShell (one-liner)**
+```powershell
+irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex
+```
+
+**Option 2: winget** (in review)
 ```powershell
 winget install Net.NetSpeedBoss
 ```
 
-**Option 2: installer.** Download [`NetSpeedBoss-Setup.exe`](https://github.com/merchanthasan2/NetSpeedBoss/releases/latest/download/NetSpeedBoss-Setup.exe) and run it.
+**Option 3: installer.** Download [`NetSpeedBoss-Setup.exe`](https://github.com/merchanthasan2/NetSpeedBoss/releases/latest/download/NetSpeedBoss-Setup.exe) and run it.
 
-**Option 3: portable.** Download the `portable.zip` from [Releases](https://github.com/merchanthasan2/NetSpeedBoss/releases), unzip it anywhere, and run `NetSpeedBoss.exe`.
+**Option 4: portable.** Download the `portable.zip` from [Releases](https://github.com/merchanthasan2/NetSpeedBoss/releases), unzip it anywhere, and run `NetSpeedBoss.exe`.
 
 Works on Windows 10 and 11 (x64 &amp; ARM64). **No administrator rights needed.**
 

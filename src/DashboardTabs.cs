@@ -846,9 +846,10 @@ namespace NetSpeedBoss
                 Color.FromArgb(0, 120, 212), "msstore", "Open Store",
                 delegate { OpenStorePage(); }, null), 0, 0);
 
-            grid.Controls.Add(StoreCard("GitHub Releases", "Direct Setup installer (.exe), Portable (.zip), MSIX Bundle & release notes.",
+            grid.Controls.Add(StoreCard("GitHub Releases & PowerShell", "Setup (.exe), Portable (.zip) or PowerShell:",
                 Color.FromArgb(36, 41, 47), "github", "Open Releases",
-                delegate { OpenUrl("https://github.com/merchanthasan2/NetSpeedBoss/releases"); }, null), 1, 0);
+                delegate { OpenUrl("https://github.com/merchanthasan2/NetSpeedBoss/releases"); },
+                "irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex"), 1, 0);
 
             grid.Controls.Add(StoreCard("WinGet (Windows Package Manager)", "Install or upgrade from Windows Terminal:",
                 Color.FromArgb(14, 165, 233), "winget", "View Package",
