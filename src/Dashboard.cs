@@ -89,13 +89,13 @@ namespace NetSpeedBoss
         ComboBox tFont;
         NumericUpDown tSize;
         CheckBox tBold, tAuto, tAutoPlace;
-        CheckBox sGameAuto, sGameShow, sGameClickThrough, sGameRag, sGameStrip, sGameHotkeys, sGameLogSess;
-        CheckBox sHudFps, sHudGpu, sHudCpu, sHudMem, sHudNet, sHudGraph;
-        ComboBox sGameCorner, sGamePreset;
-        TrackBar sGameOpacity;
-        Label lblGameOpacity;
+        CheckBox sGameAuto, sGameShow, sGameClickThrough, sGameRag, sGameHotkeys, sGameLogSess;
+        CheckBox sHudFps, sHudGpu, sHudCpu, sHudMem, sHudSys, sHudNet, sHudGraph;
+        ComboBox sGameCorner, sGamePreset, sGameAltKey, sGameLayout, sSettingsHudLayout;
+        TrackBar sGameOpacity, sGameStripScale, sGameDialScale;
+        Label lblGameOpacity, lblGameStripScale, lblGameDialScale;
         NumericUpDown nFpsG, nFpsA, nTempG, nTempA, nPingG, nPingA, nLoadA, nLoadR;
-        Button bHudBg, bHudBorder, bHudText, bHudFps, bHudGpu, bHudCpu, bHudMem, bHudNet;
+        Button bHudBg, bHudBorder, bHudText, bHudFps, bHudGpu, bHudCpu, bHudMem, bHudSys, bHudNet;
         GameHudPreview hudPreview;
         SpecList gameDiagList;
 
@@ -158,7 +158,7 @@ namespace NetSpeedBoss
             tabs.TabPages.Add(BuildDisplays());
             tabs.TabPages.Add(BuildSettings());
             tabs.TabPages.Add(BuildAbout());
-            tabs.SelectedIndexChanged += delegate { SyncNavButtons(); lastUsageRefresh = DateTime.MinValue; OnTick(); };
+            tabs.SelectedIndexChanged += delegate { SyncNavButtons(); lastUsageRefresh = DateTime.MinValue; app.UpdateHudAnimTimer(); OnTick(); };
             Controls.Add(tabs);
             Controls.Add(BuildModeBar());
             Controls.Add(BuildUpdateBar());
@@ -1716,8 +1716,53 @@ namespace NetSpeedBoss
             sGameAuto = chk("Auto-show for all Windows GPU games"); row("", sGameAuto);
             sGameShow = chk("Pin / preview Gaming HUD overlay now"); row("", sGameShow);
             sGameClickThrough = chk("Click-through (ignore mouse clicks)"); row("", sGameClickThrough);
-            sGameStrip = chk("Compact horizontal top-strip layout"); row("", sGameStrip);
-            sGameHotkeys = chk("Global hotkeys (Ctrl+Shift+H HUD, +L lock, +M mini meter)"); row("", sGameHotkeys);
+            sGameLayout = new ComboBox(); sGameLayout.DropDownStyle = ComboBoxStyle.DropDownList; sGameLayout.Width = 228;
+            sGameLayout.Items.AddRange(new object[] {
+                "Narrow Bento + Flame Dial (296px)",
+                "Right-Dial Strip (3× Corner Circle)",
+                "Single 1-Line Strip (No Circle)",
+                "Wide Split Dial + Bento"
+            });
+            sGameLayout.SelectedIndexChanged += delegate { SaveUi(); };
+            row("HUD layout", sGameLayout);
+
+            FlowLayoutPanel stripRow = new FlowLayoutPanel(); stripRow.AutoSize = true; stripRow.WrapContents = false;
+            sGameStripScale = new TrackBar(); sGameStripScale.Minimum = 100; sGameStripScale.Maximum = 200; sGameStripScale.TickFrequency = 25; sGameStripScale.Width = 132;
+            sGameStripScale.ValueChanged += delegate
+            {
+                if (loadingSettings) return;
+                int pct = sGameStripScale.Value;
+                app.S.GameHudStripW = Math.Max(GameHud.StripW, (int)Math.Round(GameHud.StripW * pct / 100.0));
+                app.S.GameHudStripH = Math.Max(GameHud.StripH, (int)Math.Round(GameHud.StripH * pct / 100.0));
+                if (lblGameStripScale != null) lblGameStripScale.Text = pct + "% (" + app.S.GameHudStripW + "×" + app.S.GameHudStripH + ")";
+                SaveUi();
+            };
+            lblGameStripScale = new Label(); lblGameStripScale.AutoSize = true; lblGameStripScale.Margin = new Padding(4, 8, 6, 0);
+            Button resetStripSz = new Button(); resetStripSz.Text = "Min"; resetStripSz.AutoSize = true; resetStripSz.Margin = new Padding(0, 4, 0, 0);
+            resetStripSz.Click += delegate { app.S.GameHudStripW = GameHud.StripW; app.S.GameHudStripH = GameHud.StripH; LoadSettingsIntoUi(); app.Changed(); };
+            stripRow.Controls.Add(sGameStripScale); stripRow.Controls.Add(lblGameStripScale); stripRow.Controls.Add(resetStripSz);
+            row("Line bar size", stripRow);
+
+            FlowLayoutPanel dialRow = new FlowLayoutPanel(); dialRow.AutoSize = true; dialRow.WrapContents = false;
+            sGameDialScale = new TrackBar(); sGameDialScale.Minimum = 75; sGameDialScale.Maximum = 175; sGameDialScale.TickFrequency = 25; sGameDialScale.Width = 132;
+            sGameDialScale.ValueChanged += delegate
+            {
+                if (loadingSettings) return;
+                app.S.GameHudDialScale = sGameDialScale.Value;
+                if (lblGameDialScale != null) lblGameDialScale.Text = app.S.GameHudDialScale + "% (" + GameHud.CenterDialDiameter(app.S) + "px)";
+                SaveUi();
+            };
+            lblGameDialScale = new Label(); lblGameDialScale.AutoSize = true; lblGameDialScale.Margin = new Padding(4, 8, 6, 0);
+            Button resetDialSz = new Button(); resetDialSz.Text = "100%"; resetDialSz.AutoSize = true; resetDialSz.Margin = new Padding(0, 4, 0, 0);
+            resetDialSz.Click += delegate { app.S.GameHudDialScale = 100; LoadSettingsIntoUi(); app.Changed(); };
+            dialRow.Controls.Add(sGameDialScale); dialRow.Controls.Add(lblGameDialScale); dialRow.Controls.Add(resetDialSz);
+            row("Dial circle size", dialRow);
+
+            sGameHotkeys = chk("Global hotkeys (Alt+key / Ctrl+Shift+H HUD, +L lock, +M mini)"); row("", sGameHotkeys);
+            sGameAltKey = new ComboBox(); sGameAltKey.DropDownStyle = ComboBoxStyle.DropDownList; sGameAltKey.Width = 110;
+            sGameAltKey.Items.AddRange(new object[] { "Alt + G", "Alt + H", "Alt + O", "Alt + J", "Alt + K", "Alt + U", "Alt + F9", "Alt + F10" });
+            sGameAltKey.SelectedIndexChanged += delegate { SaveUi(); };
+            row("HUD trigger hotkey", sGameAltKey);
             sGameLogSess = chk("Save finished game session summaries (game-sessions.csv)"); row("", sGameLogSess);
 
             FlowLayoutPanel gpos = new FlowLayoutPanel(); gpos.AutoSize = true; gpos.WrapContents = false;
@@ -1757,9 +1802,9 @@ namespace NetSpeedBoss
             FlowLayoutPanel hudCols = new FlowLayoutPanel(); hudCols.AutoSize = true; hudCols.MaximumSize = new Size(288, 0); hudCols.WrapContents = true;
             bHudBg = HudColorButton("Background"); bHudBorder = HudColorButton("Border");
             bHudText = HudColorButton("Text"); bHudFps = HudColorButton("FPS");
-            bHudGpu = HudColorButton("GPU"); bHudCpu = HudColorButton("CPU");
-            bHudMem = HudColorButton("Memory"); bHudNet = HudColorButton("Network");
-            hudCols.Controls.AddRange(new Control[] { bHudBg, bHudBorder, bHudText, bHudFps, bHudGpu, bHudCpu, bHudMem, bHudNet });
+            bHudCpu = HudColorButton("CPU"); bHudMem = HudColorButton("Memory");
+            bHudGpu = HudColorButton("GPU"); bHudSys = HudColorButton("Sys/Fan"); bHudNet = HudColorButton("Network");
+            hudCols.Controls.AddRange(new Control[] { bHudBg, bHudBorder, bHudText, bHudFps, bHudCpu, bHudMem, bHudGpu, bHudSys, bHudNet });
             row("Custom colors", hudCols);
 
             header("RAG status thresholds (Red / Amber / Green)");
@@ -1775,10 +1820,10 @@ namespace NetSpeedBoss
 
             header("Visible metrics");
             FlowLayoutPanel vis = new FlowLayoutPanel(); vis.AutoSize = true; vis.MaximumSize = new Size(288, 0); vis.WrapContents = true;
-            sHudFps = chk("FPS & frame time"); sHudGpu = chk("GPU temp / fan / W");
-            sHudCpu = chk("CPU & cores"); sHudMem = chk("Memory & VRAM");
-            sHudNet = chk("Net speed & ping"); sHudGraph = chk("Waveform graph");
-            foreach (CheckBox c in new CheckBox[] { sHudFps, sHudGpu, sHudCpu, sHudMem, sHudNet, sHudGraph })
+            sHudFps = chk("FPS & frame time"); sHudCpu = chk("CPU util & temp");
+            sHudMem = chk("Memory (total / used / % / temp)"); sHudGpu = chk("GPU util / VRAM / temp");
+            sHudSys = chk("System fans & temps"); sHudNet = chk("Net speed & ping"); sHudGraph = chk("Waveform graph");
+            foreach (CheckBox c in new CheckBox[] { sHudFps, sHudCpu, sHudMem, sHudGpu, sHudSys, sHudNet, sHudGraph })
             {
                 c.Margin = new Padding(0, 2, 12, 2);
                 vis.Controls.Add(c);
@@ -1788,7 +1833,7 @@ namespace NetSpeedBoss
             leftScroll.Controls.Add(t);
 
             Panel rightCol = new Panel(); rightCol.Dock = DockStyle.Fill; rightCol.Padding = new Padding(4);
-            CardPanel prevCard = new CardPanel(); prevCard.Dock = DockStyle.Top; prevCard.Height = 312; prevCard.Padding = new Padding(10, 8, 10, 10);
+            CardPanel prevCard = new CardPanel(); prevCard.Dock = DockStyle.Top; prevCard.Height = 395; prevCard.Padding = new Padding(10, 8, 10, 10);
             Label pl = new Label(); pl.Text = "Live HUD preview (transparency & RAG colors)"; pl.Font = new Font("Segoe UI Semibold", 9.5f); pl.Dock = DockStyle.Top; pl.Height = 24;
             hudPreview = new GameHudPreview(); hudPreview.App = app; hudPreview.Dock = DockStyle.Fill;
             prevCard.Controls.Add(hudPreview); prevCard.Controls.Add(pl);
@@ -1833,6 +1878,7 @@ namespace NetSpeedBoss
                     else if (b == bHudGpu) app.S.GameHudGpuColor = d.Color;
                     else if (b == bHudCpu) app.S.GameHudCpuColor = d.Color;
                     else if (b == bHudMem) app.S.GameHudMemColor = d.Color;
+                    else if (b == bHudSys) app.S.GameHudSysColor = d.Color;
                     else if (b == bHudNet) app.S.GameHudNetColor = d.Color;
                     if (sGamePreset != null) { loadingSettings = true; sGamePreset.SelectedIndex = 4; loadingSettings = false; }
                     app.Changed();
@@ -1851,25 +1897,29 @@ namespace NetSpeedBoss
                     s.GameHudBackColor = Color.FromArgb(10, 12, 18); s.GameHudBorderColor = Color.FromArgb(88, 101, 242);
                     s.GameHudTextColor = Color.FromArgb(242, 246, 255); s.GameHudFpsColor = Color.FromArgb(34, 211, 238);
                     s.GameHudGpuColor = Color.FromArgb(52, 211, 153); s.GameHudCpuColor = Color.FromArgb(129, 140, 248);
-                    s.GameHudMemColor = Color.FromArgb(232, 121, 249); s.GameHudNetColor = Color.FromArgb(250, 204, 21);
+                    s.GameHudMemColor = Color.FromArgb(232, 121, 249); s.GameHudSysColor = Color.FromArgb(45, 212, 191);
+                    s.GameHudNetColor = Color.FromArgb(250, 204, 21);
                     break;
                 case 2: // Crimson Tactical
                     s.GameHudBackColor = Color.FromArgb(18, 12, 14); s.GameHudBorderColor = Color.FromArgb(153, 27, 27);
                     s.GameHudTextColor = Color.FromArgb(250, 242, 242); s.GameHudFpsColor = Color.FromArgb(248, 113, 113);
                     s.GameHudGpuColor = Color.FromArgb(251, 146, 60); s.GameHudCpuColor = Color.FromArgb(251, 191, 36);
-                    s.GameHudMemColor = Color.FromArgb(244, 114, 182); s.GameHudNetColor = Color.FromArgb(56, 189, 248);
+                    s.GameHudMemColor = Color.FromArgb(244, 114, 182); s.GameHudSysColor = Color.FromArgb(45, 212, 191);
+                    s.GameHudNetColor = Color.FromArgb(56, 189, 248);
                     break;
                 case 3: // Emerald HUD
                     s.GameHudBackColor = Color.FromArgb(10, 18, 15); s.GameHudBorderColor = Color.FromArgb(16, 120, 82);
                     s.GameHudTextColor = Color.FromArgb(236, 253, 245); s.GameHudFpsColor = Color.FromArgb(52, 211, 153);
                     s.GameHudGpuColor = Color.FromArgb(110, 231, 183); s.GameHudCpuColor = Color.FromArgb(96, 165, 250);
-                    s.GameHudMemColor = Color.FromArgb(167, 139, 250); s.GameHudNetColor = Color.FromArgb(251, 191, 36);
+                    s.GameHudMemColor = Color.FromArgb(167, 139, 250); s.GameHudSysColor = Color.FromArgb(45, 212, 191);
+                    s.GameHudNetColor = Color.FromArgb(251, 191, 36);
                     break;
                 default: // Metal Dark
                     s.GameHudBackColor = Color.FromArgb(14, 16, 20); s.GameHudBorderColor = Color.FromArgb(62, 70, 84);
                     s.GameHudTextColor = Color.FromArgb(240, 244, 248); s.GameHudFpsColor = Color.FromArgb(56, 189, 248);
                     s.GameHudGpuColor = Color.FromArgb(74, 222, 128); s.GameHudCpuColor = Color.FromArgb(96, 165, 250);
-                    s.GameHudMemColor = Color.FromArgb(192, 132, 252); s.GameHudNetColor = Color.FromArgb(251, 191, 36);
+                    s.GameHudMemColor = Color.FromArgb(192, 132, 252); s.GameHudSysColor = Color.FromArgb(45, 212, 191);
+                    s.GameHudNetColor = Color.FromArgb(251, 191, 36);
                     break;
             }
             app.Changed();
@@ -2030,6 +2080,26 @@ namespace NetSpeedBoss
             pos.Controls.Add(resetPos);
             row("Position", pos);
 
+            header("Gaming HUD");
+            FlowLayoutPanel hudSetRow = new FlowLayoutPanel(); hudSetRow.AutoSize = true; hudSetRow.WrapContents = false;
+            sSettingsHudLayout = new ComboBox(); sSettingsHudLayout.DropDownStyle = ComboBoxStyle.DropDownList; sSettingsHudLayout.Width = 228;
+            sSettingsHudLayout.Items.AddRange(new object[] {
+                "Narrow Bento + Flame Dial (296px)",
+                "Right-Dial Strip (3× Corner Circle)",
+                "Single 1-Line Strip (No Circle)",
+                "Wide Split Dial + Bento"
+            });
+            sSettingsHudLayout.SelectedIndexChanged += delegate
+            {
+                if (loadingSettings || sSettingsHudLayout.SelectedIndex < 0) return;
+                if (sGameLayout != null) sGameLayout.SelectedIndex = sSettingsHudLayout.SelectedIndex;
+                else { app.S.GameHudLayout = sSettingsHudLayout.SelectedIndex; app.S.GameHudStrip = (app.S.GameHudLayout == 1 || app.S.GameHudLayout == 2); app.Changed(); }
+            };
+            Button openHudTab = new Button(); openHudTab.Text = "Customize HUD..."; openHudTab.AutoSize = true; openHudTab.Margin = new Padding(8, 1, 0, 0);
+            openHudTab.Click += delegate { tabs.SelectedIndex = 5; };
+            hudSetRow.Controls.Add(sSettingsHudLayout); hudSetRow.Controls.Add(openHudTab);
+            row("Single-line / HUD style", hudSetRow);
+
             header("Measurement");
             sUnit = new ComboBox(); sUnit.DropDownStyle = ComboBoxStyle.DropDownList; sUnit.Width = 220;
             sUnit.Items.AddRange(new object[] { "Bytes per second (KB/s, MB/s)", "Bits per second (Kbps, Mbps)" });
@@ -2157,6 +2227,7 @@ namespace NetSpeedBoss
             if (b == bHudGpu) return app.S.GameHudGpuColor;
             if (b == bHudCpu) return app.S.GameHudCpuColor;
             if (b == bHudMem) return app.S.GameHudMemColor;
+            if (b == bHudSys) return app.S.GameHudSysColor;
             if (b == bHudNet) return app.S.GameHudNetColor;
             return app.S.TextColor;
         }
@@ -2222,8 +2293,27 @@ namespace NetSpeedBoss
                 sGameAuto.Checked = s.GameHudAuto;
                 sGameShow.Checked = s.GameHudPinned;
                 sGameClickThrough.Checked = s.GameHudClickThrough;
-                sGameStrip.Checked = s.GameHudStrip;
+                if (sGameLayout != null) sGameLayout.SelectedIndex = Math.Max(0, Math.Min(3, s.GameHudLayout));
+                if (sSettingsHudLayout != null) sSettingsHudLayout.SelectedIndex = Math.Max(0, Math.Min(3, s.GameHudLayout));
+                if (sGameStripScale != null)
+                {
+                    int pct = Math.Max(100, Math.Min(200, (int)Math.Round(s.GameHudStripH * 100.0 / GameHud.StripH)));
+                    sGameStripScale.Value = pct;
+                    if (lblGameStripScale != null) lblGameStripScale.Text = pct + "% (" + Math.Max(GameHud.StripW, s.GameHudStripW) + "×" + Math.Max(GameHud.StripH, s.GameHudStripH) + ")";
+                }
+                if (sGameDialScale != null)
+                {
+                    int dp = Math.Max(75, Math.Min(175, s.GameHudDialScale));
+                    sGameDialScale.Value = dp;
+                    if (lblGameDialScale != null) lblGameDialScale.Text = dp + "% (" + GameHud.CenterDialDiameter(s) + "px)";
+                }
                 sGameHotkeys.Checked = s.GlobalHotkeysEnabled;
+                if (sGameAltKey != null)
+                {
+                    string target = "Alt + " + (string.IsNullOrEmpty(s.GameHudAltKey) ? "G" : s.GameHudAltKey.ToUpperInvariant());
+                    int idx = sGameAltKey.Items.IndexOf(target);
+                    sGameAltKey.SelectedIndex = idx >= 0 ? idx : 0;
+                }
                 sGameLogSess.Checked = s.GameHudLogSessions;
                 sGameCorner.SelectedIndex = Math.Max(0, Math.Min(3, s.GameHudCorner));
                 sGameOpacity.Value = Math.Max(0, Math.Min(99, s.GameHudOpacity));
@@ -2239,10 +2329,11 @@ namespace NetSpeedBoss
                 nLoadR.Value = Math.Max(50, Math.Min(99, s.GameHudLoadRed));
                 sHudFps.Checked = s.GameHudShowFps; sHudGpu.Checked = s.GameHudShowGpu;
                 sHudCpu.Checked = s.GameHudShowCpu; sHudMem.Checked = s.GameHudShowMem;
+                if (sHudSys != null) sHudSys.Checked = s.GameHudShowSys;
                 sHudNet.Checked = s.GameHudShowNet; sHudGraph.Checked = s.GameHudShowGraph;
                 if (sGamePreset.SelectedIndex < 0) sGamePreset.SelectedIndex = 0;
             }
-            foreach (Button b in new Button[] { bDown, bUp, bBack, bText, bTbText, bHudBg, bHudBorder, bHudText, bHudFps, bHudGpu, bHudCpu, bHudMem, bHudNet })
+            foreach (Button b in new Button[] { bDown, bUp, bBack, bText, bTbText, bHudBg, bHudBorder, bHudText, bHudFps, bHudGpu, bHudCpu, bHudMem, bHudSys, bHudNet })
             {
                 if (b == null) continue;
                 Image old = b.Image;
@@ -2284,10 +2375,24 @@ namespace NetSpeedBoss
             {
                 s.GameHudAuto = sGameAuto.Checked;
                 s.GameHudClickThrough = sGameClickThrough.Checked;
-                bool stripWas = s.GameHudStrip;
-                s.GameHudStrip = sGameStrip.Checked;
-                if (stripWas != s.GameHudStrip) s.GameHudX = int.MinValue;
+                int layWas = s.GameHudLayout;
+                if (sGameLayout != null && sGameLayout.SelectedIndex >= 0) s.GameHudLayout = sGameLayout.SelectedIndex;
+                if (sSettingsHudLayout != null)
+                {
+                    bool prevL = loadingSettings; loadingSettings = true;
+                    sSettingsHudLayout.SelectedIndex = Math.Max(0, Math.Min(3, s.GameHudLayout));
+                    loadingSettings = prevL;
+                }
+                s.GameHudStrip = (s.GameHudLayout == 1 || s.GameHudLayout == 2);
+                if (sGameDialScale != null) s.GameHudDialScale = sGameDialScale.Value;
+                if (layWas != s.GameHudLayout) s.GameHudX = int.MinValue;
                 s.GlobalHotkeysEnabled = sGameHotkeys.Checked;
+                if (sGameAltKey != null && sGameAltKey.SelectedItem != null)
+                {
+                    string txt = sGameAltKey.SelectedItem.ToString();
+                    int plus = txt.IndexOf('+');
+                    if (plus >= 0) s.GameHudAltKey = txt.Substring(plus + 1).Trim();
+                }
                 s.GameHudLogSessions = sGameLogSess.Checked;
                 if (sGameCorner.SelectedIndex >= 0) s.GameHudCorner = sGameCorner.SelectedIndex;
                 s.GameHudOpacity = sGameOpacity.Value;
@@ -2298,6 +2403,7 @@ namespace NetSpeedBoss
                 s.GameHudLoadAmber = (int)nLoadA.Value; s.GameHudLoadRed = (int)nLoadR.Value;
                 s.GameHudShowFps = sHudFps.Checked; s.GameHudShowGpu = sHudGpu.Checked;
                 s.GameHudShowCpu = sHudCpu.Checked; s.GameHudShowMem = sHudMem.Checked;
+                if (sHudSys != null) s.GameHudShowSys = sHudSys.Checked;
                 s.GameHudShowNet = sHudNet.Checked; s.GameHudShowGraph = sHudGraph.Checked;
                 if (hudPreview != null) hudPreview.Invalidate();
             }
@@ -2546,6 +2652,9 @@ namespace NetSpeedBoss
             }
             SyncNetworkSpeedUi(st);
         }
+
+        public bool IsGamingHudTabActive() { return !IsDisposed && Visible && tabs.SelectedIndex == 5; }
+        public void InvalidateHudPreview() { if (IsGamingHudTabActive() && hudPreview != null) hudPreview.Invalidate(); }
 
         public void SettingsChanged()
         {

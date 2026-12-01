@@ -52,8 +52,11 @@ namespace NetSpeedBoss
         public double CpuUtil, CpuGhz, CpuTempC = -1;
         public double[] CoreUtils = new double[0];
 
-        public double MemUtil;
+        public double MemUtil, MemTempC = -1;
         public long MemUsedBytes, MemTotalBytes, GameMemBytes;
+
+        public double SysTempC = -1;
+        public string SysFanSummary = "";
 
         public double GameRx, GameTx, TotalRx, TotalTx;
         public long PingMs = -1;
@@ -63,7 +66,7 @@ namespace NetSpeedBoss
         DateTime lastGameSeenUtc = DateTime.MinValue;
         DateTime lastCpuTempUtc = DateTime.MinValue;
         DateTime lastPingUtc = DateTime.MinValue;
-        bool pingBusy;
+        bool pingBusy, thermalBusy;
 
         // ---- per-core CPU ----
         Dictionary<string, CounterSample> prevCoreSamples = new Dictionary<string, CounterSample>();
@@ -260,10 +263,13 @@ namespace NetSpeedBoss
                 if (err != 0) { Marshal.FreeHGlobal(fpsProps); fpsProps = IntPtr.Zero; return; }
 
                 Guid g = DxgiProvider;
-                err = Native.EnableTraceEx2(fpsSession, ref g, 1, 5, ulong.MaxValue, 0, 0, IntPtr.Zero);
+                // Keyword 0x8000000000000002 enables Analytic Present (Event 42, Task 9) only;
+                // excludes Logging API trace events (Event 178, Task 80) which double-count frames.
+                const ulong PresentKeyword = 0x8000000000000002UL;
+                err = Native.EnableTraceEx2(fpsSession, ref g, 1, 5, PresentKeyword, 0, 0, IntPtr.Zero);
                 if (err != 0) { StopFpsEtw(); return; }
                 Guid g9 = D3d9Provider;
-                Native.EnableTraceEx2(fpsSession, ref g9, 1, 5, ulong.MaxValue, 0, 0, IntPtr.Zero);
+                Native.EnableTraceEx2(fpsSession, ref g9, 1, 5, PresentKeyword, 0, 0, IntPtr.Zero);
 
                 fpsLogfile = Marshal.AllocHGlobal(448);
                 Marshal.Copy(new byte[448], 0, fpsLogfile, 448);
@@ -311,23 +317,27 @@ namespace NetSpeedBoss
                 string api = null;
                 if (prov0 == 0xCA11C036u)
                 {
-                    if (opcode == 1 && (task == 9 || task == 80 || id == 42)) api = "DXGI (DX10/11/12)";
+                    // Count only DXGI Analytic Present_Start (Event 42, Task 9, Opcode 1).
+                    // Task 80 (IDXGISwapChain_Present) is the API wrapper and double-counts frames.
+                    if (id == 42 && task == 9 && opcode == 1) api = "DXGI (DX10/11/12)";
                 }
                 else if (prov0 == 0x783ACA0Au)
                 {
-                    if (opcode == 1 && task == 1) api = "Direct3D 9";
+                    if (id == 1 && task == 1 && opcode == 1) api = "Direct3D 9";
                 }
                 if (api == null) return;
                 int pid = Marshal.ReadInt32(rec, 12);
                 long qpc = Marshal.ReadInt64(rec, 16);
                 if (pid <= 4) return;
+                long minDeltaQpc = qpcFreq / 2000; // ignore sub-0.5ms duplicate bursts
                 lock (fpsGate)
                 {
                     List<long> list;
-                    if (!pidFrames.TryGetValue(pid, out list)) { list = new List<long>(128); pidFrames[pid] = list; }
-                    list.Add(qpc);
+                    if (!pidFrames.TryGetValue(pid, out list)) { list = new List<long>(256); pidFrames[pid] = list; }
+                    if (list.Count == 0 || (qpc - list[list.Count - 1]) >= minDeltaQpc)
+                        list.Add(qpc);
                     pidApi[pid] = api;
-                    if (list.Count > 360) list.RemoveRange(0, list.Count - 240);
+                    if (list.Count > 2000) list.RemoveRange(0, list.Count - 1200);
                 }
             }
             catch { }
@@ -357,6 +367,7 @@ namespace NetSpeedBoss
                 }
             }
             if (recent == null || recent.Count < 2) return;
+            if (nowQpc - recent[recent.Count - 1] > qpcFreq) return; // stale (>1s since last Present)
             long cutoff = nowQpc - windowQpc;
             int start = 0;
             while (start < recent.Count && recent[start] < cutoff) start++;
@@ -567,14 +578,14 @@ namespace NetSpeedBoss
 
             if (!GameActive && !hudForcedOn) return;
 
-            // 5. CPU + Multi-core + optional CPU temp
+            // 5. CPU + Multi-core + async thermal & fan sensors (CPU, RAM if avail, System/Fan)
             CpuUtil = app.Sys.Cpu;
             CpuGhz = app.Sys.CpuGhz;
             SamplePerCoreCpu();
-            if ((DateTime.UtcNow - lastCpuTempUtc).TotalSeconds >= 3)
+            if ((DateTime.UtcNow - lastCpuTempUtc).TotalSeconds >= 3 && !thermalBusy)
             {
                 lastCpuTempUtc = DateTime.UtcNow;
-                if (app.IsAdmin) SampleCpuTemp();
+                SampleThermalSensorsAsync(app.IsAdmin);
             }
 
             // 6. Memory + Game Process RAM
@@ -706,24 +717,174 @@ namespace NetSpeedBoss
             catch { coreCounterMissing = true; }
         }
 
-        void SampleCpuTemp()
+        DateTime lastHwMonProbeUtc = DateTime.MinValue;
+        bool hwMonFound;
+        string hwMonNamespace;
+
+        void SampleThermalSensorsAsync(bool isAdmin)
         {
-            try
+            thermalBusy = true;
+            ThreadPool.QueueUserWorkItem(delegate
             {
-                using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\wmi", "SELECT CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
+                try
                 {
-                    double maxC = -1;
-                    foreach (ManagementObject o in s.Get())
+                    double cpuT = -1, memT = -1, sysT = -1;
+                    List<string> fans = new List<string>();
+
+                    // 1. LibreHardwareMonitor / OpenHardwareMonitor WMI (CPU package, DIMM/RAM, motherboard & RPM fans)
+                    if (hwMonFound || (DateTime.UtcNow - lastHwMonProbeUtc).TotalSeconds >= 30)
                     {
-                        object v = o["CurrentTemperature"];
-                        if (v == null) continue;
-                        double c = Convert.ToDouble(v, CultureInfo.InvariantCulture) / 10.0 - 273.15;
-                        if (c > 0 && c < 130 && c > maxC) maxC = c;
+                        lastHwMonProbeUtc = DateTime.UtcNow;
+                        string[] namespaces = hwMonNamespace != null
+                            ? new string[] { hwMonNamespace }
+                            : new string[] { @"root\LibreHardwareMonitor", @"root\OpenHardwareMonitor" };
+                        foreach (string ns in namespaces)
+                        {
+                            try
+                            {
+                                using (ManagementObjectSearcher s = new ManagementObjectSearcher(ns, "SELECT Name, SensorType, Value, Identifier FROM Sensor"))
+                                {
+                                    double cpuPkg = -1, cpuAny = -1;
+                                    foreach (ManagementObject o in s.Get())
+                                    {
+                                        string st = (o["SensorType"] ?? "").ToString();
+                                        string nm = (o["Name"] ?? "").ToString();
+                                        string id = (o["Identifier"] ?? "").ToString();
+                                        object vo = o["Value"];
+                                        if (vo == null) continue;
+                                        double val = Convert.ToDouble(vo, CultureInfo.InvariantCulture);
+
+                                        if (string.Equals(st, "Temperature", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            if (val <= 5 || val >= 130) continue;
+                                            string lowId = id.ToLowerInvariant(), lowNm = nm.ToLowerInvariant();
+                                            if (lowId.Contains("cpu"))
+                                            {
+                                                if (lowNm.Contains("package") || lowNm.Contains("tctl") || lowNm.Contains("tdie"))
+                                                { if (val > cpuPkg) cpuPkg = val; }
+                                                else if (val > cpuAny) cpuAny = val;
+                                            }
+                                            else if ((lowNm.Contains("memory") || lowNm.Contains("dimm") || lowNm.Contains("dram") || lowNm.Contains("spd") || lowId.Contains("/ram/")) && !lowId.Contains("gpu"))
+                                            {
+                                                if (val > memT) memT = val;
+                                            }
+                                            else if (lowId.Contains("/lpc/") || lowNm.Contains("system") || lowNm.Contains("motherboard") || lowNm.Contains("pch") || lowNm.Contains("vrm") || lowNm.Contains("chipset") || lowNm.Contains("ambient") || lowNm.StartsWith("temp"))
+                                            {
+                                                if (val > sysT) sysT = val;
+                                            }
+                                        }
+                                        else if (string.Equals(st, "Fan", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            if (val >= 100 && val < 20000 && !id.ToLowerInvariant().Contains("gpu"))
+                                                fans.Add(Math.Round(val).ToString("0", CultureInfo.InvariantCulture));
+                                        }
+                                    }
+                                    cpuT = cpuPkg > 0 ? cpuPkg : cpuAny;
+                                    hwMonFound = true;
+                                    hwMonNamespace = ns;
+                                    break;
+                                }
+                            }
+                            catch { hwMonFound = false; hwMonNamespace = null; }
+                        }
                     }
-                    if (maxC > 0) CpuTempC = maxC;
+
+                    // 2. Native ACPI Thermal Zones (MSAcpi_ThermalZoneTemperature when admin)
+                    if (isAdmin && (cpuT < 0 || sysT < 0))
+                    {
+                        try
+                        {
+                            using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\wmi", "SELECT InstanceName, CurrentTemperature FROM MSAcpi_ThermalZoneTemperature"))
+                            {
+                                List<double> zones = new List<double>();
+                                foreach (ManagementObject o in s.Get())
+                                {
+                                    object v = o["CurrentTemperature"];
+                                    if (v == null) continue;
+                                    double c = Convert.ToDouble(v, CultureInfo.InvariantCulture) / 10.0 - 273.15;
+                                    if (c > 5 && c < 130) zones.Add(c);
+                                }
+                                if (zones.Count > 0)
+                                {
+                                    zones.Sort();
+                                    if (cpuT < 0) cpuT = zones[zones.Count - 1];
+                                    if (sysT < 0) sysT = zones[0];
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+
+                    // 3. Windows ThermalZone performance counter (works in Standard mode too)
+                    if (cpuT < 0 || sysT < 0)
+                    {
+                        try
+                        {
+                            using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\cimv2", "SELECT Name, HighPrecisionTemperature, Temperature FROM Win32_PerfFormattedData_Counters_ThermalZoneInformation"))
+                            {
+                                foreach (ManagementObject o in s.Get())
+                                {
+                                    double c = -1;
+                                    object hp = o["HighPrecisionTemperature"];
+                                    object tp = o["Temperature"];
+                                    if (hp != null)
+                                    {
+                                        double raw = Convert.ToDouble(hp, CultureInfo.InvariantCulture);
+                                        if (raw > 2000) c = raw / 10.0 - 273.15;
+                                    }
+                                    if ((c <= 5 || c >= 130) && tp != null)
+                                    {
+                                        double raw = Convert.ToDouble(tp, CultureInfo.InvariantCulture);
+                                        if (raw > 200) c = raw - 273.15;
+                                    }
+                                    if (c > 5 && c < 130)
+                                    {
+                                        if (cpuT < 0 || c > cpuT) cpuT = c;
+                                        if (sysT < 0) sysT = c;
+                                    }
+                                }
+                            }
+                        }
+                        catch { }
+                    }
+
+                    // 4. Native Win32_Fan (desired speed or cooling fan count fallback)
+                    string fanText = fans.Count > 0
+                        ? string.Join(" / ", fans.Count > 2 ? fans.GetRange(0, 2).ToArray() : fans.ToArray()) + " RPM"
+                        : "";
+                    if (fanText.Length == 0)
+                    {
+                        try
+                        {
+                            using (ManagementObjectSearcher s = new ManagementObjectSearcher(@"root\cimv2", "SELECT DesiredSpeed, ActiveCooling FROM Win32_Fan"))
+                            {
+                                int activeCount = 0;
+                                List<string> speeds = new List<string>();
+                                foreach (ManagementObject o in s.Get())
+                                {
+                                    activeCount++;
+                                    object sp = o["DesiredSpeed"];
+                                    if (sp != null)
+                                    {
+                                        double r = Convert.ToDouble(sp, CultureInfo.InvariantCulture);
+                                        if (r > 0) speeds.Add(r.ToString("0", CultureInfo.InvariantCulture));
+                                    }
+                                }
+                                if (speeds.Count > 0) fanText = string.Join("/", speeds.ToArray()) + " RPM";
+                                else if (activeCount > 0) fanText = activeCount + (activeCount == 1 ? " Fan OK" : " Fans OK");
+                            }
+                        }
+                        catch { }
+                    }
+
+                    if (cpuT > 0) CpuTempC = cpuT;
+                    MemTempC = memT;
+                    SysTempC = sysT;
+                    SysFanSummary = fanText;
                 }
-            }
-            catch { }
+                catch { }
+                finally { thermalBusy = false; }
+            });
         }
 
         void PingAsync(string gameServerIp)

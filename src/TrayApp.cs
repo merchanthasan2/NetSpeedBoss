@@ -61,6 +61,7 @@ namespace NetSpeedBoss
 
         readonly NotifyIcon tray = new NotifyIcon();
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        readonly System.Windows.Forms.Timer hudAnimTimer = new System.Windows.Forms.Timer();
         readonly InvokerHost invoker = new InvokerHost();
         FloatingMeter meter;
         TaskbarMeter taskbarMeter;
@@ -69,7 +70,7 @@ namespace NetSpeedBoss
         DateTime lastSave = DateTime.UtcNow;
         int iconState = -1;
         Icon currentIcon;
-        bool hiddenForFullscreen;
+        bool hiddenForFullscreen, hudSuppressedInGame;
         EventWaitHandle showSignal;
         public UpdateInfo LatestUpdate;
         bool updateChecking, updateInstalling, balloonIsUpdate;
@@ -107,6 +108,13 @@ namespace NetSpeedBoss
             timer.Interval = S.IntervalMs;
             timer.Tick += delegate { Tick(); };
             timer.Start();
+
+            hudAnimTimer.Interval = 95;
+            hudAnimTimer.Tick += delegate
+            {
+                if (gameHud != null && gameHud.Visible) gameHud.RefreshOverlay();
+                if (dash != null && !dash.IsDisposed && dash.Visible) dash.InvalidateHudPreview();
+            };
 
             StartShowSignalListener();
             if (!S.WelcomeShown)
@@ -335,7 +343,8 @@ namespace NetSpeedBoss
             if (S.GameHudAuto || S.GameHudPinned)
             {
                 Game.Sample(this, S.GameHudPinned);
-                bool wantHud = S.GameHudPinned || (S.GameHudAuto && Game.GameActive);
+                if (!Game.GameActive) hudSuppressedInGame = false;
+                bool wantHud = S.GameHudPinned || (S.GameHudAuto && Game.GameActive && !hudSuppressedInGame);
                 if (wantHud)
                 {
                     if (!gameHud.Visible) { gameHud.ApplySettings(); gameHud.Show(); }
@@ -345,6 +354,7 @@ namespace NetSpeedBoss
             }
             else
             {
+                hudSuppressedInGame = false;
                 Game.EnsureFpsEtw(false);
                 if (gameHud.Visible) gameHud.Hide();
             }
@@ -358,6 +368,7 @@ namespace NetSpeedBoss
             UpdateTrayIcon(CurRx > 2048, CurTx > 2048);
 
             if (dashOpen) dash.OnTick();
+            UpdateHudAnimTimer();
 
             CheckLimit();
             if ((DateTime.UtcNow - lastSave).TotalSeconds > 60) { Usage.Save(); S.Save(); lastSave = DateTime.UtcNow; }
@@ -726,6 +737,13 @@ namespace NetSpeedBoss
             });
         }
 
+        public void UpdateHudAnimTimer()
+        {
+            bool needAnim = (gameHud != null && gameHud.Visible) || (dash != null && !dash.IsDisposed && dash.Visible && dash.IsGamingHudTabActive());
+            if (needAnim && !hudAnimTimer.Enabled) hudAnimTimer.Start();
+            else if (!needAnim && hudAnimTimer.Enabled) hudAnimTimer.Stop();
+        }
+
         public void Changed()
         {
             S.Save();
@@ -736,7 +754,23 @@ namespace NetSpeedBoss
             if (gameHud != null) gameHud.ApplySettings();
             iconState = -1;
             UpdateTrayIcon(CurRx > 2048, CurTx > 2048);
+            UpdateHudAnimTimer();
             if (dash != null && !dash.IsDisposed) dash.SettingsChanged();
+        }
+
+        public static uint AltHotkeyVk(string key)
+        {
+            switch ((key ?? "G").Trim().ToUpperInvariant())
+            {
+                case "H": return 0x48;
+                case "O": return 0x4F;
+                case "J": return 0x4A;
+                case "K": return 0x4B;
+                case "U": return 0x55;
+                case "F9": return 0x78;
+                case "F10": return 0x79;
+                default: return 0x47; // 'G'
+            }
         }
 
         public void ApplyHotkeys()
@@ -744,12 +778,13 @@ namespace NetSpeedBoss
             try
             {
                 if (!invoker.IsHandleCreated) return;
-                for (int id = 1; id <= 3; id++) Native.UnregisterHotKey(invoker.Handle, id);
+                for (int id = 1; id <= 4; id++) Native.UnregisterHotKey(invoker.Handle, id);
                 if (!S.GlobalHotkeysEnabled) return;
                 uint mods = Native.MOD_CONTROL | Native.MOD_SHIFT | Native.MOD_NOREPEAT;
                 Native.RegisterHotKey(invoker.Handle, 1, mods, 0x48); // Ctrl+Shift+H -> Gaming HUD
                 Native.RegisterHotKey(invoker.Handle, 2, mods, 0x4C); // Ctrl+Shift+L -> HUD Click-through
                 Native.RegisterHotKey(invoker.Handle, 3, mods, 0x4D); // Ctrl+Shift+M -> Floating Meter
+                Native.RegisterHotKey(invoker.Handle, 4, Native.MOD_ALT | Native.MOD_NOREPEAT, AltHotkeyVk(S.GameHudAltKey)); // Alt+<Key> -> Gaming HUD
             }
             catch { }
         }
@@ -759,6 +794,7 @@ namespace NetSpeedBoss
             switch (id)
             {
                 case 1:
+                case 4:
                     ToggleGameHud();
                     break;
                 case 2:
@@ -870,16 +906,39 @@ namespace NetSpeedBoss
 
         public void ToggleGameHud()
         {
-            S.GameHudPinned = !S.GameHudPinned;
-            if (S.GameHudPinned)
+            if (S.GameHudAuto && Game.GameActive)
             {
-                Game.Sample(this, true);
-                gameHud.ApplySettings();
-                gameHud.Show();
-                gameHud.RefreshOverlay();
+                if (gameHud.Visible)
+                {
+                    hudSuppressedInGame = true;
+                    S.GameHudPinned = false;
+                    gameHud.Hide();
+                }
+                else
+                {
+                    hudSuppressedInGame = false;
+                    S.GameHudPinned = true;
+                    Game.Sample(this, true);
+                    gameHud.ApplySettings();
+                    gameHud.Show();
+                    gameHud.RefreshOverlay();
+                }
             }
-            else if (!S.GameHudAuto || !Game.GameActive) gameHud.Hide();
+            else
+            {
+                hudSuppressedInGame = false;
+                S.GameHudPinned = !S.GameHudPinned;
+                if (S.GameHudPinned)
+                {
+                    Game.Sample(this, true);
+                    gameHud.ApplySettings();
+                    gameHud.Show();
+                    gameHud.RefreshOverlay();
+                }
+                else gameHud.Hide();
+            }
             S.Save();
+            UpdateHudAnimTimer();
             if (dash != null && !dash.IsDisposed) dash.SettingsChanged();
         }
 
@@ -1001,7 +1060,9 @@ namespace NetSpeedBoss
             if (shutDown) return;
             shutDown = true;
             timer.Stop();
-            for (int id = 1; id <= 3; id++) try { Native.UnregisterHotKey(invoker.Handle, id); } catch { }
+            hudAnimTimer.Stop();
+            hudAnimTimer.Dispose();
+            for (int id = 1; id <= 4; id++) try { Native.UnregisterHotKey(invoker.Handle, id); } catch { }
             LagDoc.Cancel();
             watchScanner.Cancel();
             Outages.FlushOpenOutage();

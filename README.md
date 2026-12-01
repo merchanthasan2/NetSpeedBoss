@@ -108,7 +108,7 @@ No SDK or Visual Studio needed. It uses the C# compiler that ships with Windows.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File build.ps1                       # -> bin\NetSpeedBoss.exe
-powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.4.0 -Installer   # + dist\ installer & zip (needs Inno Setup 6)
+powershell -ExecutionPolicy Bypass -File build.ps1 -Version 1.4.1 -Installer   # + dist\ installer & zip (needs Inno Setup 6)
 ```
 
 | File | What it does |

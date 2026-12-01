@@ -76,7 +76,7 @@ namespace NetSpeedBoss
         public int GameHudPingGreen = 50, GameHudPingAmber = 100;
         public int GameHudLoadAmber = 80, GameHudLoadRed = 92;
         public bool GameHudShowFps = true, GameHudShowGpu = true, GameHudShowCpu = true;
-        public bool GameHudShowMem = true, GameHudShowNet = true, GameHudShowGraph = true;
+        public bool GameHudShowMem = true, GameHudShowSys = true, GameHudShowNet = true, GameHudShowGraph = true;
         public Color GameHudBackColor = Color.FromArgb(14, 16, 20);
         public Color GameHudBorderColor = Color.FromArgb(62, 70, 84);
         public Color GameHudTextColor = Color.FromArgb(240, 244, 248);
@@ -84,11 +84,15 @@ namespace NetSpeedBoss
         public Color GameHudGpuColor = Color.FromArgb(74, 222, 128);
         public Color GameHudCpuColor = Color.FromArgb(96, 165, 250);
         public Color GameHudMemColor = Color.FromArgb(192, 132, 252);
+        public Color GameHudSysColor = Color.FromArgb(45, 212, 191);
         public Color GameHudNetColor = Color.FromArgb(251, 191, 36);
         public bool GameHudStrip = false;
+        public int GameHudLayout = 0; // 0=Narrow Bento+Dial, 1=Center-Dial Strip (3x), 2=Compact 1-Line Strip, 3=Wide Split Dial
+        public int GameHudStripW = 780, GameHudStripH = 34, GameHudDialScale = 100;
         public bool GameHudLogSessions = true;
         // ----- v1.4 hotkeys, alerts & profiles -----
         public bool GlobalHotkeysEnabled = true;
+        public string GameHudAltKey = "G";
         public bool AlertOnWanDrop = true;
         public double HogAlertMBps = 0;         // 0 = off; alert if a non-game app exceeds MB/s
         public bool HogAlertDuringGame = true;
@@ -120,6 +124,14 @@ namespace NetSpeedBoss
             if (s.OpacityPct < 20) s.OpacityPct = 20;
             if (s.FontSize < 6 || s.FontSize > 30) s.FontSize = 9f;
             if (s.MonthStartDay < 1 || s.MonthStartDay > 28) s.MonthStartDay = 1;
+            if (s.GameHudStripW < 740) s.GameHudStripW = 740;
+            if (s.GameHudStripH < 34) s.GameHudStripH = 34;
+            if (s.GameHudDialScale < 75) s.GameHudDialScale = 75;
+            if (s.GameHudDialScale > 175) s.GameHudDialScale = 175;
+            if (s.GameHudLayout < 0 || s.GameHudLayout > 3) s.GameHudLayout = 0;
+            if (s.GameHudStrip && s.GameHudLayout != 1 && s.GameHudLayout != 2) s.GameHudLayout = 1;
+            s.GameHudStrip = (s.GameHudLayout == 1 || s.GameHudLayout == 2);
+            if (string.IsNullOrEmpty(s.GameHudAltKey)) s.GameHudAltKey = "G";
             return s;
         }
 
