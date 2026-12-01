@@ -26,7 +26,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--ink);color:var(--paper);font:17px/1.6 var(--display);-webkit-font-smoothing:antialiased;overflow-x:hidden}
 a{color:inherit}
-img{max-width:100%;display:block}
+img{max-width:100%;height:auto;display:block}
 .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
 
 /* atmosphere: blueprint grid + grain */
@@ -165,7 +165,7 @@ h2{font-size:clamp(34px,4.4vw,56px);line-height:1;letter-spacing:-.04em;margin:1
 .shot{margin-top:56px;position:relative}
 .shot figure{margin:0;border-radius:16px;overflow:hidden;border:1px solid var(--line-2);box-shadow:0 50px 120px -50px rgba(0,0,0,.9),0 0 0 8px var(--ink-2)}
 .shot figcaption{font:12px var(--mono);color:var(--dim);margin-top:22px;text-align:center}
-.duo{display:grid;grid-template-columns:1.25fr 1fr;gap:28px;align-items:start}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:start}
 @media (max-width:860px){.duo{grid-template-columns:1fr}}
 
 /* admin note */
@@ -381,7 +381,7 @@ footer a:hover{color:var(--paper)}
         <div class="f wide rv">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#46d778" stroke-width="2" stroke-linecap="round"><rect x="4" y="5" width="16" height="11" rx="2"/><path d="M9 20h6"/></svg></div>
           <h3>Gaming HUD v2 &amp; Displays control</h3>
-          <p>Background-only transparent overlay (Card or Compact Strip) with 1% Low FPS, NVML/AMD sensors, VRAM, hotkeys (Ctrl+Shift+H/L/M), plus native DDC/CI Brightness, Contrast, Refresh Hz &amp; Input control.</p>
+          <p>4 selectable layouts (Narrow Bento + Thermal Flame-Trail Dial, Right-Corner Dial Strip, Minimal Single-Line Strip, Wide Split) with DXGI ETW FPS, 1% Low, NVML/AMD/ACPI sensors, custom bar/dial scaling, configurable Alt+Key &amp; Ctrl+Shift+H/L/M hotkeys, plus native DDC/CI Brightness, Contrast, Refresh Hz &amp; Input control.</p>
         </div>
         <div class="f wide rv">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#ffa53c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h4l3-7 4 14 3-7h2"/></svg></div>
@@ -407,12 +407,18 @@ footer a:hover{color:var(--paper)}
       <div class="kicker rv">The dashboard</div>
       <h2 class="rv">Double-click for the full picture.</h2>
       <div class="shot duo">
-        <figure class="rv"><img src="images/dashboard-live.png" alt="NetSpeed Boss Live tab in Dark mode with speed history, Speedtest button, ping pill, and per-adapter bandwidth" loading="lazy" width="960" height="680"><figcaption>Live speed graph, Speedtest, ping &amp; multi-WAN adapter breakdown</figcaption></figure>
-        <figure class="rv"><img src="images/gaming-hud.png" alt="Gaming HUD tab with transparent background preview, RAG thresholds, custom colors, VRAM and multi-core CPU bars" loading="lazy" width="960" height="740"><figcaption>Gaming HUD with background-only transparency &amp; RAG colors</figcaption></figure>
+        <figure class="rv"><img src="images/dashboard-live.png" alt="NetSpeed Boss v1.4.1 Live tab in Dark mode with speed history, Speedtest button, ping pill, and per-adapter bandwidth" loading="lazy" width="1064" height="771"><figcaption>Live speed graph, Speedtest, ping &amp; multi-WAN adapter breakdown</figcaption></figure>
+        <figure class="rv"><img src="images/gaming-hud.png" alt="Gaming HUD v1.4.1 settings with 4 layout selector, dial and strip scaling, Alt hotkey trigger, and Flame-Trail Concentric Dial preview" loading="lazy" width="1064" height="771"><figcaption>Gaming HUD v2 settings, Alt+G hotkey &amp; live Bento + Flame Dial preview</figcaption></figure>
+      </div>
+      <div class="shot" style="margin-top:28px">
+        <figure class="rv"><img src="images/gaming-hud-modes.png" alt="Gaming HUD v1.4.1 overlay layouts: Narrow Bento with 2-ring GPU/MEM Flame-Trail Dial, Right-Corner Concentric Dial Strip, and Minimal Single-Line Strip" loading="lazy" width="1080" height="620"><figcaption>4 selectable Gaming HUD layouts: Bento + Flame-Trail Dial, Right-Corner Dial Strip &amp; Minimal Single-Line Strip</figcaption></figure>
       </div>
       <div class="shot duo" style="margin-top:28px">
-        <figure class="rv"><img src="images/system-info.png" alt="System tab with CPU, GPU, and memory utilization cards plus Hardware, Network &amp; ISP, and Operating System details" loading="lazy" width="960" height="720"><figcaption>System, hardware &amp; ISP details with official brand logos</figcaption></figure>
-        <figure class="rv"><img src="images/settings-taskbar.png" alt="Settings tab showing Light/Dark theme, Administrator auto-start, and taskbar meter options" loading="lazy" width="960" height="600"><figcaption>Light/Dark theme, admin autostart &amp; taskbar customization</figcaption></figure>
+        <figure class="rv"><img src="images/network-lab.png" alt="Unified Network Lab tab with multi-stream Speedtest, Bufferbloat Doctor, Wi-Fi Channel analyzer, ISP Uptime SLA, and LAN IP Scanner" loading="lazy" width="1064" height="771"><figcaption>Network Lab: Bufferbloat Doctor, Wi-Fi analyzer, Uptime SLA &amp; LAN IP scanner</figcaption></figure>
+        <figure class="rv"><img src="images/system-info.png" alt="System tab with CPU, GPU, and memory utilization cards plus Hardware, Network &amp; ISP, and Operating System details" loading="lazy" width="1064" height="771"><figcaption>System, hardware &amp; OS details with official manufacturer logos</figcaption></figure>
+      </div>
+      <div class="shot" style="margin-top:28px">
+        <figure class="rv"><img src="images/settings-taskbar.png" alt="Settings tab showing Dark theme, Quick profile, Single-line HUD layout, Administrator auto-start, and taskbar meter options" loading="lazy" width="1064" height="771"><figcaption>Theme, quick profiles, Single-line / HUD style, admin autostart &amp; taskbar options</figcaption></figure>
       </div>
       <div class="note rv">
         <div class="ic">!</div>

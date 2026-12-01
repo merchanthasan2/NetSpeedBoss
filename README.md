@@ -18,12 +18,20 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/dashboard-live.png" width="760" alt="NetSpeed Boss dashboard with live speed graph, Speedtest, and multi-WAN adapters">
+  <img src="docs/images/dashboard-live.png" width="760" alt="NetSpeed Boss v1.4.1 dashboard with live speed graph, Speedtest, and multi-WAN adapters">
 </p>
 <p align="center">
-  <img src="docs/images/gaming-hud.png" width="375" alt="NetSpeed Boss Gaming HUD tab with RAG status colors and transparent background preview">
+  <img src="docs/images/gaming-hud-modes.png" width="760" alt="NetSpeed Boss v1.4.1 Gaming HUD layouts: Bento with Thermal Flame-Trail Dial, Right-Corner Dial Strip, and Single-Line Strip">
+</p>
+<p align="center">
+  <img src="docs/images/gaming-hud.png" width="375" alt="NetSpeed Boss Gaming HUD tab with layout selector, dial scaling, Alt+G hotkey, and Flame-Trail preview">
   &nbsp;
+  <img src="docs/images/network-lab.png" width="375" alt="NetSpeed Boss Network Lab with Speedtest, Bufferbloat Doctor, Wi-Fi Uptime, and LAN IP scanner">
+</p>
+<p align="center">
   <img src="docs/images/system-info.png" width="375" alt="NetSpeed Boss System tab with CPU, GPU, Memory cards and brand logos">
+  &nbsp;
+  <img src="docs/images/settings-taskbar.png" width="375" alt="NetSpeed Boss Settings tab with Dark theme, profiles, and taskbar options">
 </p>
 
 ---
@@ -67,7 +75,7 @@ Works on Windows 10 and 11 (x64 &amp; ARM64). **No administrator rights needed.*
 - **Unified Network tab.** Multi-stream Speedtest + saved history, **Bufferbloat & Lag Doctor** (Grade `A+`–`F` + hop RTT diagnosis), **DNS Benchmark**, **Wireless (Wi-Fi)** card + **Wi-Fi Channel Congestion Analyzer**, **ISP Uptime & Micro-Outage Logger** (`outages.csv` + Plan SLA %), and an **Angry-IP-style LAN/ARP Scanner** with Trusted Device Watchdog & Wake-on-LAN.
 - **Data usage & Per-SSID caps.** Click any daily row to see top apps for that exact day, export date ranges to Excel-ready CSVs (`Documents\NetSpeed Boss\`), and configure global or per-Wi-Fi network monthly data caps + background bandwidth-hog alerts.
 - **Dual-WAN load balancing.** Automatically sums multiple gateway adapters, shows live per-adapter speeds and % traffic share, and alerts on WAN failover drops/recoveries.
-- **Gaming HUD v2.** Background-only transparent overlay (Vertical Card or Compact Horizontal Top-Strip) with 1% Low FPS, DXGI/D3D9 FPS, NVIDIA NVML & AMD ADL sensors, VRAM, RAG thresholds, global hotkeys (`Ctrl+Shift+H` HUD, `+L` click-through lock, `+M` mini meter), and `game-sessions.csv` summaries.
+- **Gaming HUD v2.** Background-only transparent overlay with 4 selectable layouts (**Narrow Bento + 6-Stage Thermal Flame-Trail Dial**, **Right-Corner Concentric Dial Strip**, **Minimal Single-Line Strip**, **Wide Split**), resizable bar/dial scaling, pure DXGI ETW FPS + 1% Low FPS, NVIDIA NVML + AMD ADL + ACPI/WMI fan/temp sensors, VRAM, RAG thresholds, configurable `Alt + <Key>` HUD toggle (`Alt+G` default) + `Ctrl+Shift+H/L/M`, and `game-sessions.csv` summaries.
 - **Displays tab.** Native Win32 DDC/CI hardware **Brightness & Contrast** sliders, **Refresh Rate (Hz)** switcher, and **Input Source** (`HDMI`/`DisplayPort`/`USB-C`) selector across external and laptop screens.
 - **System, About & Quick Profiles.** Hardware/OS/ISP cards with vendor logos, **Standard / Gaming / Travel** tray presets, diagnostics export, and an **About** tab with 1-click Store/GitHub/CLI links.
 - **Private and lightweight.** Zero third-party dependencies, no account, no telemetry, no ads. Published by Quantum Step.
