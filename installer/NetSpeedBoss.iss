@@ -7,6 +7,7 @@
 #define AppName "NetSpeed Boss"
 #define AppExe "NetSpeedBoss.exe"
 #define AppUrl "https://github.com/merchanthasan2/NetSpeedBoss"
+#define StatsEndpoint "https://netspeedboss.goatcounter.com/count"
 
 [Setup]
 AppId={{7C1E4A52-9B3D-4E8F-A6D1-2F5B8C9E0A41}
@@ -52,6 +53,7 @@ FinishedLabel=Setup has finished installing [name].%n%nYour speed appears on the
 [Tasks]
 Name: "startup"; Description: "Start {#AppName} automatically when I sign in to Windows"; GroupDescription: "Options:"
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Options:"; Flags: unchecked
+Name: "stats"; Description: "Send one anonymous install/uninstall count (no IP, personal data, or usage logs)"; GroupDescription: "Privacy:"
 
 [Files]
 Source: "..\bin\{#AppExe}"; DestDir: "{app}"; Flags: ignoreversion
@@ -79,6 +81,24 @@ Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN NetSpeedBoss /F"; Flags
 Type: dirifempty; Name: "{app}"
 
 [Code]
+var
+  PrevInstalled: Boolean;
+
+procedure SendAnonymousStat(const Ev, Title: String);
+var
+  Http: Variant;
+begin
+  try
+    Http := CreateOleObject('WinHttp.WinHttpRequest.5.1');
+    Http.SetTimeouts(1500, 1500, 1500, 2000);
+    Http.Open('GET', '{#StatsEndpoint}?p=' + Ev + '&t=' + Title + '%20v{#AppVersion}&e=true', False);
+    Http.SetRequestHeader('User-Agent', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) NetSpeedBoss/{#AppVersion}');
+    Http.SetRequestHeader('Referer', 'https://merchanthasan2.github.io/NetSpeedBoss/');
+    Http.Send('');
+  except
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;
@@ -88,10 +108,49 @@ begin
   Result := '';
 end;
 
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  PrevOpt, NewOpt: Cardinal;
+  HadOpt, OptIn: Boolean;
+begin
+  if CurStep = ssInstall then
+    PrevInstalled := RegValueExists(HKCU, 'Software\NetSpeedBoss', 'InstalledVersion') or FileExists(ExpandConstant('{app}\unins000.exe'));
+  if CurStep = ssPostInstall then
+  begin
+    OptIn := WizardIsTaskSelected('stats');
+    if WizardSilent then
+    begin
+      HadOpt := RegQueryDWordValue(HKCU, 'Software\NetSpeedBoss', 'AnonymousStats', PrevOpt);
+      if HadOpt and (PrevOpt = 0) then
+        OptIn := False;
+    end;
+    NewOpt := 0;
+    if OptIn then NewOpt := 1;
+    RegWriteDWordValue(HKCU, 'Software\NetSpeedBoss', 'AnonymousStats', NewOpt);
+    RegWriteStringValue(HKCU, 'Software\NetSpeedBoss', 'InstalledVersion', '{#AppVersion}');
+    if OptIn then
+    begin
+      if PrevInstalled then
+        SendAnonymousStat('upgrade-setup', 'Upgrade')
+      else
+        SendAnonymousStat('install-setup', 'Install');
+    end;
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  OptVal: Cardinal;
+  ShouldReport: Boolean;
 begin
   if CurUninstallStep = usPostUninstall then
+  begin
     RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'NetSpeedBoss');
+    ShouldReport := RegQueryDWordValue(HKCU, 'Software\NetSpeedBoss', 'AnonymousStats', OptVal) and (OptVal <> 0);
+    if ShouldReport then
+      SendAnonymousStat('uninstall-setup', 'Uninstall');
+    RegDeleteKeyIncludingSubkeys(HKCU, 'Software\NetSpeedBoss');
+  end;
   if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) and DirExists(ExpandConstant('{userappdata}\NetSpeedBoss')) then
     if MsgBox('Also delete your NetSpeed Boss settings and data usage history?', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(ExpandConstant('{userappdata}\NetSpeedBoss'), True, True, True);

@@ -80,7 +80,7 @@ namespace NetSpeedBoss
         // settings
         bool loadingSettings;
         CheckBox sElevated;
-        CheckBox sTaskbar, sShowMeter, sTop, sLock, sFull, sOneLine, sGraph, sStartup, sClickThrough, sAutoUpdate, sWanDrop, sHogGameOnly;
+        CheckBox sTaskbar, sShowMeter, sTop, sLock, sFull, sOneLine, sGraph, sStartup, sClickThrough, sAutoUpdate, sAnonStats, sWanDrop, sHogGameOnly;
         ComboBox sUnit, sInterval, sAdapter, sThemeMode, sProfilePreset;
         TrackBar sOpacity;
         NumericUpDown sFont, sLimit, sStartDay, sHogAlert;
@@ -2133,6 +2133,8 @@ namespace NetSpeedBoss
             sAutoUpdate = check("Automatically check for new versions and prompt to update");
             sAutoUpdate.Enabled = !isStore;
             row("", sAutoUpdate);
+            sAnonStats = check("Send anonymous install/uninstall count only (no IP, personal data, or usage logs)");
+            row("", sAnonStats);
             FlowLayoutPanel updRow = new FlowLayoutPanel(); updRow.AutoSize = true; updRow.WrapContents = false;
             btnCheckUpdates = new Button(); btnCheckUpdates.Text = "Check for updates"; btnCheckUpdates.AutoSize = true;
             btnCheckUpdates.Enabled = !isStore;
@@ -2279,6 +2281,7 @@ namespace NetSpeedBoss
             sStartup.Checked = app.StartupEnabled;
             sElevated.Checked = app.ElevatedStartupEnabled;
             sAutoUpdate.Checked = s.AutoCheckUpdates;
+            if (sAnonStats != null) sAnonStats.Checked = s.AnonymousStats;
             if (sWanDrop != null) sWanDrop.Checked = s.AlertOnWanDrop;
             if (sThemeMode != null) sThemeMode.SelectedIndex = (int)s.ThemeMode;
             if (chkAlertNewApps != null) chkAlertNewApps.Checked = s.AlertNewNetworkApps;
@@ -2365,6 +2368,7 @@ namespace NetSpeedBoss
             if (sHogAlert != null) s.HogAlertMBps = (double)sHogAlert.Value;
             if (sHogGameOnly != null) s.HogAlertDuringGame = sHogGameOnly.Checked;
             s.AutoCheckUpdates = sAutoUpdate.Checked;
+            if (sAnonStats != null) s.AnonymousStats = sAnonStats.Checked;
             if (sWanDrop != null) s.AlertOnWanDrop = sWanDrop.Checked;
             DashTheme prevTheme = s.ThemeMode;
             if (sThemeMode != null && sThemeMode.SelectedIndex >= 0) s.ThemeMode = (DashTheme)sThemeMode.SelectedIndex;

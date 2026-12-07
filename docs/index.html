@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>NetSpeed Boss · Windows Taskbar Speed Meter, Network Lab & Gaming HUD</title>
-<meta name="description" content="Lightweight ~350 KB open-source Windows 11/10 taskbar speed meter, Bufferbloat & LAN scanner, DDC/CI display control, and Gaming HUD overlay with GPU/MEM Flame-Trail dial — zero ads, zero telemetry.">
+<meta name="description" content="Lightweight ~350 KB open-source Windows 11/10 taskbar speed meter, Bufferbloat & LAN scanner, DDC/CI display control, and Gaming HUD overlay with GPU/MEM Flame-Trail dial — zero ads, no personal data tracking.">
 <meta property="og:title" content="NetSpeed Boss — Taskbar Speed Meter, Network Lab & Gaming HUD">
-<meta property="og:description" content="Live Windows taskbar network speed, Bufferbloat doctor, LAN/ARP scanner, DDC/CI display controls, and 4-layout Gaming HUD overlay. Free, open source, zero telemetry.">
+<meta property="og:description" content="Live Windows taskbar network speed, Bufferbloat doctor, LAN/ARP scanner, DDC/CI display controls, and 4-layout Gaming HUD overlay. free, open source, local-only data.">
 <meta property="og:image" content="https://merchanthasan2.github.io/NetSpeedBoss/images/gaming-hud-modes.png">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="NetSpeed Boss — Windows Taskbar Speed Meter & Gaming HUD">
@@ -264,11 +264,11 @@ footer a:hover{color:var(--paper)}
           <button class="pkgtab active" type="button" data-cmd="irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex">PowerShell <span class="badge live">Live</span></button>
           <button class="pkgtab" type="button" data-cmd="scoop bucket add netspeedboss https://github.com/merchanthasan2/scoop-bucket ; scoop install netspeedboss">Scoop <span class="badge live">Live</span></button>
           <button class="pkgtab" type="button" data-cmd="winget install Net.NetSpeedBoss">Winget <span class="badge soon">In review</span></button>
-          <button class="pkgtab" type="button" data-cmd="choco install netspeedboss">Chocolatey <span class="badge soon">In review</span></button>
+          <button class="pkgtab" type="button" data-cmd="choco install netspeedboss">Chocolatey <span class="badge live">Live</span></button>
         </div>
         <div class="cmd"><span class="code" id="hero-pkg-cmd">irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex</span><button class="copy" id="hero-pkg-copy" data-copy="irm https://merchanthasan2.github.io/NetSpeedBoss/install.ps1 | iex">COPY</button></div>
       </div>
-      <div class="meta rv" style="--d:4"><span>No admin rights needed</span><span>~200 KB app</span><span>No ads, no tracking</span><span>MIT License</span></div>
+      <div class="meta rv" style="--d:4"><span>No admin rights needed</span><span>~350 KB app</span><span>No ads, zero personal data</span><span>MIT License</span></div>
     </div>
 
     <div class="instrument rv" style="--d:2" aria-label="Animated demo of the speed meter">
@@ -325,12 +325,12 @@ footer a:hover{color:var(--paper)}
         </div>
         <div class="dl-card">
           <div class="top"><h4>Winget</h4><span class="badge soon">In review</span></div>
-          <p>Submitted to <code>microsoft/winget-pkgs</code> (<a href="https://github.com/microsoft/winget-pkgs/pull/485779" target="_blank" rel="noopener">PR #485779</a>). Available once merged.</p>
+          <p>Submitted to <code>microsoft/winget-pkgs</code> (<a href="https://github.com/microsoft/winget-pkgs/pull/493949" target="_blank" rel="noopener">PR #493949</a>). Available once merged.</p>
           <div class="act"><span class="code">winget install Net.NetSpeedBoss</span><button class="copy" data-copy="winget install Net.NetSpeedBoss">COPY</button></div>
         </div>
         <div class="dl-card">
-          <div class="top"><h4>Chocolatey</h4><span class="badge soon">In review</span></div>
-          <p>Submitted to <a href="https://community.chocolatey.org/packages/netspeedboss/1.1.1" target="_blank" rel="noopener">Chocolatey</a>. Automated validation &amp; verification passed.</p>
+          <div class="top"><h4>Chocolatey</h4><span class="badge live">Live</span></div>
+          <p>Approved &amp; live on <a href="https://community.chocolatey.org/packages/netspeedboss" target="_blank" rel="noopener">Chocolatey</a>. Install or upgrade anytime.</p>
           <div class="act"><span class="code">choco install netspeedboss</span><button class="copy" data-copy="choco install netspeedboss">COPY</button></div>
         </div>
         <div class="dl-card">
@@ -400,7 +400,7 @@ footer a:hover{color:var(--paper)}
         <div class="f wide rv">
           <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="#ffa53c" stroke-width="2" stroke-linecap="round"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg></div>
           <h3>Light &amp; Dark themes, private</h3>
-          <p>Follows Windows Light/Dark mode automatically. Your data stays on your PC, with zero accounts, telemetry or ads. MIT-licensed by Quantum Step.</p>
+          <p>Follows Windows Light/Dark mode automatically. Your usage data stays strictly on your PC, with zero accounts, personal data, or ads. MIT-licensed by Quantum Step.</p>
         </div>
       </div>
     </div>
@@ -443,7 +443,7 @@ footer a:hover{color:var(--paper)}
         <details class="rv"><summary>Windows says "Windows protected your PC". Is it safe?</summary><p>That SmartScreen message appears for new `.exe` installers that are not yet code-signed. Click <b>More info</b>, then <b>Run anyway</b>. The full source code is on GitHub and every release is built automatically from it by GitHub Actions. Installing via Scoop, Winget, or Microsoft Store avoids the prompt.</p></details>
         <details class="rv"><summary>Will it slow down my PC or my internet?</summary><p>No. It reads the counters Windows already keeps, once a second, and uses a fraction of a percent of CPU. It never sends or downloads anything itself.</p></details>
         <details class="rv"><summary>How do I move or customise the taskbar meter?</summary><p>Drag it left or right along the taskbar. Right-click for quick options such as <b>Bold taskbar text</b>, or double-click and open <b>Settings</b> for font, size and colors.</p></details>
-        <details class="rv"><summary>Where is my data stored? (Privacy Policy)</summary><p>Only on your PC — NetSpeed Boss collects zero personal data, telemetry, or analytics. Usage logs (daily, hourly and per-app CSV files that open in Excel) live in <code>Documents\NetSpeed Boss</code>. Settings live in <code>%APPDATA%\NetSpeedBoss</code>.</p></details>
+        <details class="rv"><summary>Where is my data stored? (Privacy Policy)</summary><p>Only on your PC — NetSpeed Boss collects zero personal data, IP logs, or usage analytics. Usage logs (daily, hourly and per-app CSV files that open in Excel) live in <code>Documents\NetSpeed Boss</code> and settings live in <code>%APPDATA%\NetSpeedBoss</code>. To measure installs and uninstalls without tracking users, releases may send one optional anonymous install/upgrade/uninstall event via <a href="https://www.goatcounter.com/" target="_blank" rel="noopener">GoatCounter</a> (no personal data, can be disabled during setup or anytime in <b>Settings</b>). This website also uses cookie-free GoatCounter analytics for page views and download clicks.</p></details>
         <details class="rv"><summary>How do I update or uninstall?</summary><p>Update with <code>scoop update netspeedboss</code>, <code>winget upgrade Net.NetSpeedBoss</code>, <code>choco upgrade netspeedboss</code>, or by running a newer installer. Uninstall from <b>Settings → Apps</b> or your package manager.</p></details>
       </div>
     </div>
@@ -454,7 +454,7 @@ footer a:hover{color:var(--paper)}
     <h2 class="rv">Stop guessing. Start seeing.</h2>
     <p class="sub rv">Free for Windows 10 and 11 by <b>Quantum Step</b>. If NetSpeed Boss helps you, please leave a star on GitHub!</p>
     <div class="cta rv">
-      <a class="btn btn-primary" href="https://github.com/merchanthasan2/NetSpeedBoss/releases/latest/download/NetSpeedBoss-Setup.exe">
+      <a class="btn btn-primary" id="final-setup-dl" href="https://github.com/merchanthasan2/NetSpeedBoss/releases/latest/download/NetSpeedBoss-Setup.exe">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
         Download Installer (.exe)
       </a>
@@ -470,17 +470,33 @@ footer a:hover{color:var(--paper)}
 
 <footer>
   <div class="wrap">
-    <span>NetSpeed Boss · Published by <b>Quantum Step</b> · MIT License · 100% local, zero telemetry</span>
+    <span>NetSpeed Boss · Published by <b>Quantum Step</b> · MIT License · Local data, zero personal tracking</span>
     <span><a href="https://github.com/merchanthasan2/NetSpeedBoss" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/merchanthasan2/NetSpeedBoss/stargazers" target="_blank" rel="noopener">Star Rating</a> · <a href="https://github.com/merchanthasan2/NetSpeedBoss/releases" target="_blank" rel="noopener">Releases</a> · <a href="https://github.com/merchanthasan2/NetSpeedBoss/issues" target="_blank" rel="noopener">Support &amp; Issues</a></span>
   </div>
 </footer>
 
 <script>
 (function(){
+  function trackEvent(ev,title){
+    if(window.goatcounter && typeof window.goatcounter.count==='function'){
+      try{window.goatcounter.count({path:ev,title:title||ev,event:true})}catch(e){}
+    }
+  }
+  ['hero-setup-dl','card-setup-dl','final-setup-dl'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.addEventListener('click',function(){trackEvent('dl-setup','Download Setup EXE')});
+  });
+  ['hero-zip-dl','card-zip-dl','final-zip-dl'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.addEventListener('click',function(){trackEvent('dl-portable','Download Portable ZIP')});
+  });
+
   // copy buttons
   document.querySelectorAll('.copy').forEach(function(b){
     b.addEventListener('click',function(){
       var t=b.getAttribute('data-copy');
+      if(/install\.ps1/i.test(t))trackEvent('copy-ps1','Copy PowerShell Install');
+      else if(/scoop/i.test(t))trackEvent('copy-scoop','Copy Scoop Command');
+      else if(/winget/i.test(t))trackEvent('copy-winget','Copy Winget Command');
+      else if(/choco/i.test(t))trackEvent('copy-choco','Copy Chocolatey Command');
       var fallback=function(){var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove()};
       if(navigator.clipboard){navigator.clipboard.writeText(t).catch(fallback)}else{fallback()}
       b.textContent='COPIED';b.classList.add('ok');setTimeout(function(){b.textContent='COPY';b.classList.remove('ok')},1600);
@@ -574,5 +590,6 @@ footer a:hover{color:var(--paper)}
   if(!reduce) setInterval(step,1000);
 })();
 </script>
+<script data-goatcounter="https://netspeedboss.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 </body>
 </html>

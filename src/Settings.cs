@@ -62,6 +62,8 @@ namespace NetSpeedBoss
         public int DashW = 900, DashH = 600;
         public bool WelcomeShown = false;
         public bool AutoCheckUpdates = true;
+        public bool AnonymousStats = true;
+        public string StatsReportedVersion = "";
         public DashTheme ThemeMode = DashTheme.Auto;
         // ----- game status HUD -----
         public bool GameHudAuto = true;
@@ -105,21 +107,31 @@ namespace NetSpeedBoss
         public static Settings Load()
         {
             Settings s = new Settings();
+            bool hasFile = File.Exists(FilePath);
+            bool seenAnonSetting = false;
             try
             {
-                if (!File.Exists(FilePath)) return s;
-                foreach (string line in File.ReadAllLines(FilePath))
+                if (hasFile)
                 {
-                    int eq = line.IndexOf('=');
-                    if (eq <= 0) continue;
-                    string key = line.Substring(0, eq).Trim();
-                    string val = line.Substring(eq + 1).Trim();
-                    FieldInfo f = typeof(Settings).GetField(key, BindingFlags.Public | BindingFlags.Instance);
-                    if (f == null) continue;
-                    try { f.SetValue(s, Parse(f.FieldType, val)); } catch { }
+                    foreach (string line in File.ReadAllLines(FilePath))
+                    {
+                        int eq = line.IndexOf('=');
+                        if (eq <= 0) continue;
+                        string key = line.Substring(0, eq).Trim();
+                        string val = line.Substring(eq + 1).Trim();
+                        if (key == "AnonymousStats") seenAnonSetting = true;
+                        FieldInfo f = typeof(Settings).GetField(key, BindingFlags.Public | BindingFlags.Instance);
+                        if (f == null) continue;
+                        try { f.SetValue(s, Parse(f.FieldType, val)); } catch { }
+                    }
                 }
             }
             catch { }
+            if (!seenAnonSetting)
+            {
+                bool? regOptIn = StatsReporter.ReadInstallerOptIn();
+                if (regOptIn.HasValue) s.AnonymousStats = regOptIn.Value;
+            }
             if (s.IntervalMs < 250) s.IntervalMs = 250;
             if (s.OpacityPct < 20) s.OpacityPct = 20;
             if (s.FontSize < 6 || s.FontSize > 30) s.FontSize = 9f;
@@ -149,6 +161,7 @@ namespace NetSpeedBoss
                 File.Move(tmp, FilePath);
             }
             catch { }
+            StatsReporter.SyncOptInRegistry(AnonymousStats);
         }
 
         static object Parse(Type t, string v)

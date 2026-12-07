@@ -132,6 +132,13 @@ namespace NetSpeedBoss
                 ut.Tick += delegate { ut.Stop(); ut.Dispose(); CheckForUpdatesAsync(false, null); };
                 ut.Start();
             }
+            if (Array.IndexOf(args, "--preview") < 0)
+            {
+                System.Windows.Forms.Timer st = new System.Windows.Forms.Timer();
+                st.Interval = 4500;
+                st.Tick += delegate { st.Stop(); st.Dispose(); StatsReporter.ReportLaunchOnceAsync(S, delegate { S.Save(); }); };
+                st.Start();
+            }
             Application.ApplicationExit += delegate { Shutdown(); };
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
             SystemEvents.SessionEnding += OnSessionEnding;   // Windows shutting down / signing out: write logs now

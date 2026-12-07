@@ -78,7 +78,7 @@ Works on Windows 10 and 11 (x64 &amp; ARM64). **No administrator rights needed.*
 - **Gaming HUD v2.** Background-only transparent overlay with 4 selectable layouts (**Narrow Bento + 6-Stage Thermal Flame-Trail Dial**, **Right-Corner Concentric Dial Strip**, **Minimal Single-Line Strip**, **Wide Split**), resizable bar/dial scaling, pure DXGI ETW FPS + 1% Low FPS, NVIDIA NVML + AMD ADL + ACPI/WMI fan/temp sensors, VRAM, RAG thresholds, configurable `Alt + <Key>` HUD toggle (`Alt+G` default) + `Ctrl+Shift+H/L/M`, and `game-sessions.csv` summaries.
 - **Displays tab.** Native Win32 DDC/CI hardware **Brightness & Contrast** sliders, **Refresh Rate (Hz)** switcher, and **Input Source** (`HDMI`/`DisplayPort`/`USB-C`) selector across external and laptop screens.
 - **System, About & Quick Profiles.** Hardware/OS/ISP cards with vendor logos, **Standard / Gaming / Travel** tray presets, diagnostics export, and an **About** tab with 1-click Store/GitHub/CLI links.
-- **Private and lightweight.** Zero third-party dependencies, no account, no telemetry, no ads. Published by Quantum Step.
+- **Private and lightweight.** Zero third-party dependencies, no account, no ads, and zero personal/usage telemetry. Collects only an optional anonymous install/upgrade/uninstall count via GoatCounter (can be disabled during setup or anytime in **Settings**). Published by Quantum Step.
 
 ### Per-app speeds (optional admin mode)
 Windows only lets administrators read live per-app network traffic. Right-click the meter and choose
