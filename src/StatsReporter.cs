@@ -12,7 +12,7 @@ namespace NetSpeedBoss
     /// </summary>
     public static class StatsReporter
     {
-        public const string EndpointUrl = "https://netspeedboss.goatcounter.com/count";
+        public const string EndpointUrl = "https://quantumstep.goatcounter.com/count";
         const string RegKeyPath = @"Software\NetSpeedBoss";
 
         public static void SyncOptInRegistry(bool enabled)

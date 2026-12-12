@@ -7,7 +7,7 @@
 #define AppName "NetSpeed Boss"
 #define AppExe "NetSpeedBoss.exe"
 #define AppUrl "https://github.com/merchanthasan2/NetSpeedBoss"
-#define StatsEndpoint "https://netspeedboss.goatcounter.com/count"
+#define StatsEndpoint "https://quantumstep.goatcounter.com/count"
 
 [Setup]
 AppId={{7C1E4A52-9B3D-4E8F-A6D1-2F5B8C9E0A41}
